@@ -14,7 +14,7 @@ Strong reasoning in LLMs depends not only on model knowledge but also on **when 
 
 ## Main Results
 
-All results are reported under **greedy decoding, zero-shot**. Values in parentheses denote absolute gains of LRS BASIC / LRS over the Base model. LRS BASIC is ungated; full LRS uses reward–confidence gating.
+All results are reported under **greedy decoding**; Base, LRS BASIC, and LRS are **zero-shot**. Values in parentheses denote absolute gains of LRS BASIC / LRS over the Base model. LRS BASIC is ungated; full LRS uses reward–confidence gating.
 
 ### Open-Reasoner-7B
 
