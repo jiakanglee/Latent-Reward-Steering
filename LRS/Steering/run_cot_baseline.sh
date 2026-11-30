@@ -62,6 +62,7 @@ for ((i = 0; i < NG; i++)); do
     --model "$MODEL" \
     --dataset "$DATASET" \
     --baseline_only \
+    --prompt_mode cot \
     --num_examples "$NUM_EX" \
     --max_token "$MAX_TOKEN" \
     --save_judge_reason \

@@ -498,6 +498,7 @@ def main():
         action='store_true',
         help='只跑 baseline 生成 + 判题（不加载 SAE / reward / steering），math 等走 rule_eval/math_verify',
     )
+    parser.add_argument('--prompt_mode', choices=['zero_shot', 'cot', 'few_shot'], default='zero_shot')
     parser.add_argument(
         '--filter_from_judge_dir',
         type=str,
@@ -757,30 +758,12 @@ def main():
         "Now solve this problem.\n\nProblem: "
     )
 
-    _FEWSHOT_INEQMATH = (
-        "Here are 5 example inequality problems and their solutions.\n\n"
-        "Example 1:\n"
-        "Problem: Find the largest constant $C$ such that $x^2 + y^2 \\geq C \\cdot xy$ for all real $x, y$.\n"
-        "Solution: $x^2 + y^2 - 2xy = (x - y)^2 \\geq 0$, so $x^2 + y^2 \\geq 2xy$. Taking $x = y$ gives equality, so the largest valid constant is $2$.\n"
-        "Final answer: \\boxed{2}\n\n"
-        "Example 2:\n"
-        "Problem: For all positive reals $a$ and $b$, determine the relation between $a + b$ and $2\\sqrt{ab}$.\n"
-        "Solution: By AM-GM, $\\frac{a+b}{2} \\geq \\sqrt{ab}$, so $a + b \\geq 2\\sqrt{ab}$.\n"
-        "Final answer: \\boxed{\\geq}\n\n"
-        "Example 3:\n"
-        "Problem: Find the smallest constant $C$ such that $|x + y| \\leq C \\cdot (|x| + |y|)$ for all real $x, y$.\n"
-        "Solution: By the triangle inequality, $|x + y| \\leq |x| + |y|$, so $C = 1$ works. Taking $x = y = 1$ gives equality, so $C = 1$ is smallest.\n"
-        "Final answer: \\boxed{1}\n\n"
-        "Example 4:\n"
-        "Problem: For positive reals $a, b, c$, determine the relation between $a^2 + b^2 + c^2$ and $ab + bc + ca$.\n"
-        "Solution: $a^2 + b^2 + c^2 - ab - bc - ca = \\frac{1}{2}\\left((a-b)^2 + (b-c)^2 + (c-a)^2\\right) \\geq 0$, so $a^2 + b^2 + c^2 \\geq ab + bc + ca$.\n"
-        "Final answer: \\boxed{\\geq}\n\n"
-        "Example 5:\n"
-        "Problem: Find the largest constant $C$ such that $(a+b)^2 \\geq C \\cdot ab$ for all positive reals $a, b$.\n"
-        "Solution: By AM-GM, $a + b \\geq 2\\sqrt{ab}$, so $(a+b)^2 \\geq 4ab$. Taking $a = b$ gives equality, so $C = 4$.\n"
-        "Final answer: \\boxed{4}\n\n"
-        "Now solve this problem.\n\nProblem: "
-    )
+    def build_prompt(q, fewshot):
+        if args.prompt_mode == "cot":
+            return q + _COT_SUFFIX
+        if args.prompt_mode == "few_shot":
+            return fewshot + q
+        return q
     # 根据 dataset 确定字段映射和判题类型
     CODING_TASK_PREFIX = "Task: Write a single Python function for the following problem. Do not include tests or examples in your output."
     if args.dataset == "gpqa_diamond":
@@ -792,7 +775,7 @@ def main():
             if len(ans) > 1:
                 ans = ans[0]  # 取第一个字符
             
-            q = q + _FEWSHOT_GPQA
+            q = build_prompt(q, _FEWSHOT_GPQA)
 
             return q, sol, ans, None
         dataset_type = "mcqa"
@@ -848,13 +831,13 @@ def main():
         def get_item_fields(item):
             q = item["question"]
             a = str(item["answer"]).strip()
-            q = _FEWSHOT_INEQMATH + q
+            q = build_prompt(q, _FEWSHOT_MATH)
             return q, a, a, None
         dataset_type = "math"
     else:
         # MATH-500、AIME24/25、IneqMath：仅 user=题干文本（与其它数学集一致的 zero-shot）
         def get_item_fields(item):
-            return _FEWSHOT_MATH + item['problem'], item['solution'], item['answer'], None
+            return build_prompt(item['problem'], _FEWSHOT_MATH), item['solution'], item['answer'], None
         dataset_type = "math"
 
     for i in target_indices:
